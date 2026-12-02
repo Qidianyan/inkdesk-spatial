@@ -113,6 +113,10 @@ class SpatialSessionStore(
         update { it.copy(headYawDegrees = yawDegrees.coerceIn(-180f, 180f)) }
     }
 
+    fun setSpatialAudioMasterEnabled(enabled: Boolean) {
+        update { it.copy(spatialAudioMasterEnabled = enabled) }
+    }
+
     fun toggleSoundAnchor(id: SoundAnchorId) {
         update { current ->
             current.copy(
@@ -267,8 +271,8 @@ class SpatialSessionStore(
                 }
             }
             appendLine()
-            appendLine("## 空间声景锚点配置")
-            if (activeSounds.isEmpty()) {
+            appendLine("## 空间声景锚点配置（主控：${if (state.spatialAudioMasterEnabled) "开启" else "静音"} | 听者朝向：${state.headYawDegrees.toInt()}°）")
+            if (!state.spatialAudioMasterEnabled || activeSounds.isEmpty()) {
                 appendLine("- 当前所有空间声源处于静音状态")
             } else {
                 activeSounds.forEach { anchor ->

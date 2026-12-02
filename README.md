@@ -1,64 +1,58 @@
-# 砚境空间 · InkDesk Spatial（PICO Spatial SDK 6.2.8 原生多窗口工程 · V6 终版）
+# 砚境空间 · InkDesk Spatial（PICO Spatial SDK 6.2.8 原生多窗口工程）
 
 > 2026 PICO 空间应用创作大赛（中国区 Space Program）· Spatial 空间应用创作赛道参赛开源作品（MIT License）
 >
-> - **1080p 工作室配音实机演示大片（YouTube / Release v6.0 直链）**：https://youtu.be/3Lz5gmcbS7I ｜ [V6 1080p 终版原片下载 (Release v6.0)](https://github.com/Qidianyan/inkdesk-spatial/releases/tag/v6.0)
-> - **12 页建筑级 V6 决赛路演 PDF Deck（Release v6.0）**：https://github.com/Qidianyan/inkdesk-spatial/releases/tag/v6.0
-> - **1:1 浏览器 WebXR 交互仿真伴生仓（Three.js + HRTF）**：https://github.com/Qidianyan/inkdesk-spatial-preview
+> - **1:1 同源 WebXR / WebGL 交互仿真伴生仓**：`../spatial-preview/`（https://github.com/Qidianyan/inkdesk-spatial-preview）
 
-## 1. 作品亮点（V6 终版全栈能力）
+## 1. 作品核心能力（原生 PICO Spatial SDK 6.2.8）
 
-**《砚境空间 · InkDesk Spatial》** 是面向设计师、古建/硬件结构研究者与文博学习者的原生多窗口沉浸式空间书房，基于 **Android Kotlin Jetpack Compose + PICO Spatial SDK 6.2.8** 构建：
+**《砚境空间 · InkDesk Spatial》** 是面向设计师、古建/硬件结构研究者与文博学习者的多窗口沉浸式空间书房，基于 **Android Kotlin Jetpack Compose + PICO Spatial SDK 6.2.8 (`com.pico.spatial:bom:6.2.8`)** 构建：
 
-- **VisionOS 级浅灰钛金磨砂玻璃 × 京都桧木建筑美学**：浅石暖灰玻璃 `#EAE8E3`（烛夜深钛炭 `#171614`）、阳极钛墨 `#232220`、拉丝暖铜金 `#C98A3A`、朱砂微标 `#D64527`、竹叶苔绿 `#4F6253`，全站与 3 档影棚光严格禁止蓝/深青/青/紫高疲劳冷光。
-- **三窗舒适弧面原生协同**：主舞台 A（`inkdesk_stage`）+ 左翼空间声景与专注坞 B（`inkdesk_audio_dock`）+ 右翼结构批注与锚点 C（`inkdesk_notes_inspector`），由 `SpatialPanelLayoutEngine` 保证 `1.15m–2.40m` 零重叠舒适区排布。
-- **3D 榫卯磁吸拆装 × Y/X/Z 多轴建筑剖面（`MortiseAssemblyEngine.kt`）**：支持全部 4 套展品按营造力学顺序逐件磁吸咬合（`≤ 18cm` / `≤ 15°` 吸附阈值 + 防乱序拦截），并原生支持水平 Y / 纵切 X / 立面 Z 三轴实时剖面切片（`-0.85m ~ +0.95m`）。
-- **16 枚 3D 空间双向锚点批注钉 × 3 档纯暖建筑影棚光（`SpatialAnchorEngine.kt`）**：为 4 套文物各注册 4 枚朱砂/铜金专家构造锚点，支持 3D ↔ 面板双向推镜聚焦、跨展品自动切换、自定义空间钉增删/空白校验/防撞号与 `cameraFocus` NaN 越界钳制；内置 `京都晨光 5200K` / `美术馆顶光 4400K` / `宋代烛映 2450K` 三档无蓝紫建筑光影预设（单测锁定 `R ≥ G ≥ B`）。
-- **4 套真实二进制 glTF 2.0（`.glb`）共享 3D 资产**：打包于 `app/src/main/assets/models/`，节点层级与 `ExplodedModelController.resolveGlbSceneBinding()` 精确一一映射：
-  - `yongle_dougong.glb`（658 KB，7 构件：明代永乐大钟重檐五踩斗拱榫卯）
-  - `ming_armillary.glb`（2.33 MB，6 构件：明代紫金山制式浑天仪）
-  - `xuande_censer.glb`（911 KB，6 构件：宋韵明制桥耳宣德炉）
-  - `origami_pagoda.glb`（371 KB，6 构件：空间折纸几何塔）
+- **100% 合规 PICO SpatialUI 原生组件体系**：全面使用 `com.pico.spatial.ui.design.*`（`PicoTheme` / `TitleBar` / `ToggleableChip` / `Slider` / `Switch` / `TextField` / `AlertDialog`）与 `PicoTheme.colorScheme.*` 系统毛玻璃及 Vibrant 语义角色，已通过官方 `spatial-ui-design-style/scripts/verify-design-style.sh` 机械审计（**0 errors / 0 warnings PASS**）。
+- **三窗舒适弧面原生协同**：主舞台 A（`inkdesk_stage`，声明 `com.pico.spatial.SPATIAL_APP=true`）+ 左翼空间声景与专注坞 B（`inkdesk_audio_dock`）+ 右翼结构批注与锚点 C（`inkdesk_notes_inspector`），由 `SpatialPanelLayoutEngine` 保证 `1.15m–2.40m` 零重叠舒适区排布。
+- **3D `SpatialView` 异步加载 × 榫卯磁吸拆装 × Y/X/Z 剖面（`StagePanel.kt` / `MortiseAssemblyEngine.kt`）**：通过 `Entity.loadSuspend("asset://models/*.glb")` 异步加载 4 套 `.glb` 模型，绑定全量可拾取构件（永乐斗拱完整 7 件、其余展品完整 6 件，无 `.take(5)` 截断），支持按营造力学顺序磁吸咬合（**统一阈值 `≤ 0.18m (18cm)` / `≤ 15°`**）与 Y/X/Z 三轴实时剖面切片（`-0.85m ~ +0.95m`）。
+- **16 枚 3D 空间双向锚点 × 3 档纯暖影棚光 × 本地持久化与导出（`SpatialAnchorEngine.kt` / `AnchorPersistenceCodec.kt`）**：为 4 套文物各注册 4 枚朱砂/铜金构造锚点并映射至 3D ECS 球标实体，支持 `京都晨光 5200K` / `美术馆顶光 4400K` / `宋代烛映 2450K` 实时灯光预设，自定义 3D 锚点持久化落盘（`inkdesk_workspace_state.json`）及 `.md` 研学报告落盘 + Android `ACTION_SEND` 分享。
+- **Mono 空间音频锚点 × 桧木咬合声效（`PicoSpatialAudioBridge.kt`）**：`app/src/main/res/raw/` 与 `app/src/main/assets/audio/` 内置 5 条纯程序化合成、无版权风险的单声道 22050Hz PCM `.wav` 声源（`pine_wind.wav`、`eaves_rain.wav`、`charcoal_tea.wav`、`chime_bells.wav`、`hinoki_snap.wav`），满足 PICO `ObjectAudioComponent` 单声道规范，配合头部偏航监听滑动条与空间音频主控开关实时驱动双耳空间音场。
 
 ## 2. 工程目录
 
 ```text
 code/inkdesk-spatial/
-├── settings.gradle.kts                 # PICO Volcengine Maven 仓库与模块配置
-├── build.gradle.kts                    # AGP 8.8.2 + Kotlin 2.0.0 + Compose Compiler
-├── gradle/libs.versions.toml           # 官方 com.pico.spatial:bom:6.2.8 版本目录
+├── gradlew / gradlew.bat / gradle/wrapper/   # 官方 Gradle 8.11.1 Wrapper（匹配 AGP 8.8.2 + Kotlin 2.0.0）
+├── settings.gradle.kts                       # PICO Volcengine Maven 仓库与模块配置
+├── build.gradle.kts                          # AGP 8.8.2 + Kotlin 2.0.0 + Compose Compiler
+├── gradle/libs.versions.toml                 # 官方 com.pico.spatial:bom:6.2.8 版本目录
 ├── app/
-│   ├── build.gradle.kts                # compileSdk/minSdk 35, arm64-v8a, Spatial SDK 依赖
+│   ├── build.gradle.kts                      # compileSdk/minSdk 35, arm64-v8a, androidResources { noCompress += ["glb","wav","ogg"] }
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml     # pico.spatial.windowcontainer.* 多窗口声明
-│       │   ├── assets/models/*.glb     # 4 套真实二进制 glTF 2.0 3D 资产
+│       │   ├── AndroidManifest.xml           # 含 com.pico.spatial.SPATIAL_APP=true 与三窗声明
+│       │   ├── assets/models/*.glb           # 4 套真实二进制 glTF 2.0 3D 资产
+│       │   ├── assets/audio/*.wav            # 5 条单声道 22.05kHz Spatial Audio PCM WAV 资产
+│       │   ├── res/raw/*.wav                 # 同步放置的 Android 原生 raw 空间音频资产
 │       │   └── java/com/elidot/inkdesk/
-│       │       ├── app/                # InkDeskSpatialApplication, LaunchActivity, InkDeskMain
-│       │       ├── model/              # InkDeskModels (4 件器物 25 构件与 GLB 节点声明)
-│       │       ├── domain/             # MortiseAssemblyEngine (榫卯磁吸+三轴剖面), SpatialAnchorEngine (16锚点+3档影棚光)
-│       │       ├── spatial/            # SpatialPanelLayoutEngine, ExplodedModelController, SpatialAudioEngine, SpatialSessionStore
-│       │       └── ui/                 # StagePanel, AudioFocusDockPanel, NotesInspectorPanel, InkDeskViewModel, PicoSpatialAudioBridge, InkDeskTheme
+│       │       ├── app/                      # InkDeskSpatialApplication, LaunchActivity, InkDeskMain
+│       │       ├── model/                    # InkDeskModels (4 件器物 25 构件与音频/会话模型)
+│       │       ├── domain/                   # MortiseAssemblyEngine (0.18m/15°磁吸+三轴剖面), SpatialAnchorEngine
+│       │       ├── spatial/                  # Layout, Exploded, Audio, SessionStore, AnchorPersistenceCodec
+│       │       └── ui/                       # StagePanel, AudioFocusDockPanel, NotesInspectorPanel, InkDeskViewModel, PicoSpatialAudioBridge, InkDeskTheme
 │       └── test/java/com/elidot/inkdesk/
-│           ├── domain/                 # MortiseAssemblyEngineTest, SpatialAnchorEngineTest
-│           └── spatial/                # 45 项 JUnit 4 单元测试（含 GLB 魔数头、榫卯磁吸、剖面与 3D 锚点校验）
-└── scripts/run_kotlin_domain_tests.sh  # JDK 17 + Kotlin 编译器独立实跑 45 项单测脚本
+│           ├── domain/                       # MortiseAssemblyEngineTest, SpatialAnchorEngineTest
+│           └── spatial/                      # 49 项 JUnit 4 单元测试（含阈值、JSON持久化、报告落盘与 mono WAV 头校验）
+└── scripts/run_kotlin_domain_tests.sh        # JDK 17 + Kotlin K2JVMCompiler 独立实跑 49 项单测脚本
 ```
 
-## 3. 快速验证与构建
+## 3. 诚实核验边界与构建说明
 
-### A. 零 Android SDK 环境运行 45 项纯 Kotlin 领域 + GLB 资产单测
-```bash
-bash scripts/run_kotlin_domain_tests.sh
-```
+1. **当前本地已实测通过的验证（无 Android SDK / PICO 真机环境）**：
+   - **PICO SpatialUI 合规扫描**：运行官方 `spatial-ui-design-style/scripts/verify-design-style.sh app --no-design-colors` 达成 **0 errors / 0 warnings PASS**。
+   - **纯 Kotlin 领域与资产测试**：运行 `bash scripts/run_kotlin_domain_tests.sh`，使用 JDK 17 + Kotlin `K2JVMCompiler` 编译并执行全部 **49 项 JUnit4 单测（49/49 PASS）**，覆盖榫卯 `0.18m / 15°` 磁吸、Y/X/Z 剖面、16 锚点、三窗排布、HRTF 算子、自定义锚点 JSON 持久化与 5 条单声道 WAV 资产二进制头检验。
+   - **双端交互仿真验证**：同源伴生仓 `../spatial-preview/`（Three.js + 标准 WebXR `navigator.xr?.isSessionSupported('immersive-vr')`）已完成 **36 项 Vitest 单测**、`tsc --noEmit` 与无头渲染验收。
+2. **尚待云构建 / 真机环境完成的环节**：
+   - 因本开发机未安装 Android SDK (API 35) 与 PICO OS 6 模拟器/真机，`./gradlew assembleDebug` 全量 APK 编译打包及 PICO Space Pro 手势/HRTF 硬件实机运行尚未在本地执行，将在 **PICO VibeLab 云构建或入围后真机接入阶段**完成最终 APK 验证。
 
-### B. Android Studio / PICO Spatial 模拟器或 PICO Space Pro 真机构建
-1. 安装 Android Studio（API 35）并配置 PICO Spatial Emulator（`pico-cli emulator setup`）。
-2. 打开 `code/inkdesk-spatial/`，同步 `com.pico.spatial:bom:6.2.8` 依赖。
-3. 执行 `./gradlew assembleDebug` 并使用 `pico-cli app install` 部署至模拟器或真机。
+## 4. 在 Android Studio / PICO VibeLab 中构建运行
 
-## 4. MIT 开源扩展点
-
-- **新增 3D 器物**：将 `.glb` 资产放入 `app/src/main/assets/models/`，在 `ArtifactCatalog.exhibits` 追加 `SpatialArtifact` 及节点拆解向量即可自动接入主舞台拆解、榫卯磁吸拼装、Y/X/Z 剖切、卡尺测距与右翼批注。
-- **扩展专家空间锚点课包**：在 `SpatialAnchorEngine.BUILTIN_CALLOUT_ANCHORS` 注册新展品构造锚点与推镜参数，即自动支持双向聚焦与 Markdown 研学报告导出。
-- **自定义空间声景**：扩展 `SoundAnchorId` 并通过 `PicoSpatialAudioBridge.registerAnchorEntity()` 挂载至 PICO Spatial ECS 声源实体。
+1. 安装 Android Studio（API 35）或上传至 PICO VibeLab 构建环境，确保可访问 PICO Volcengine Maven（`com.pico.spatial:bom:6.2.8`）。
+2. 在 `code/inkdesk-spatial/` 根目录执行 `./gradlew assembleDebug`。
+3. 通过 `pico-cli app install` 部署至 PICO Spatial Emulator 或 PICO Space Pro 真机。

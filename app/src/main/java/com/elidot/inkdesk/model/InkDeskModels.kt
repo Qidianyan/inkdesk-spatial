@@ -102,12 +102,13 @@ enum class SoundAnchorId(
     val titleZh: String,
     val subtitleZh: String,
     val accentHex: Long,
-    val defaultPosition: Vec3
+    val defaultPosition: Vec3,
+    val rawAudioName: String
 ) {
-    PINE_WIND("古刹松风", "左前松林微风穿堂", 0xFF3F5E46, Vec3(-1.35f, 0.35f, -1.10f)),
-    EAVES_RAIN("檐下雨滴", "右前瓦当细雨轻敲", 0xFFC8A055, Vec3(1.30f, 0.45f, -0.95f)),
-    CHARCOAL_TEA("炭火烹茶", "近侧泥炉松炭沸水", 0xFFD9532F, Vec3(-0.75f, -0.25f, -0.65f)),
-    CHIME_BELLS("编钟泛音", "远景青铜礼乐余韵", 0xFFB0853E, Vec3(0.95f, 0.20f, -1.85f))
+    PINE_WIND("古刹松风", "左前松林微风穿堂", 0xFF3F5E46, Vec3(-1.35f, 0.35f, -1.10f), "pine_wind"),
+    EAVES_RAIN("檐下雨滴", "右前瓦当细雨轻敲", 0xFFC8A055, Vec3(1.30f, 0.45f, -0.95f), "eaves_rain"),
+    CHARCOAL_TEA("炭火烹茶", "近侧泥炉松炭沸水", 0xFFD9532F, Vec3(-0.75f, -0.25f, -0.65f), "charcoal_tea"),
+    CHIME_BELLS("编钟泛音", "远景青铜礼乐余韵", 0xFFB0853E, Vec3(0.95f, 0.20f, -1.85f), "chime_bells")
 }
 
 data class SpatialAudioAnchor(
@@ -168,7 +169,8 @@ data class InkDeskSessionState(
     val headYawDegrees: Float,
     val soundAnchors: List<SpatialAudioAnchor>,
     val focusTimer: FocusTimerState,
-    val notes: List<SpatialNote>
+    val notes: List<SpatialNote>,
+    val spatialAudioMasterEnabled: Boolean = true
 )
 
 object ArtifactCatalog {

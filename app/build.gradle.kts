@@ -46,6 +46,10 @@ android {
     buildFeatures {
         compose = true
     }
+
+    androidResources {
+        noCompress += listOf("glb", "wav", "ogg")
+    }
 }
 
 dependencies {

@@ -25,11 +25,15 @@ import com.elidot.inkdesk.model.SpatialArtifact
 import com.elidot.inkdesk.model.SpatialAudioRenderState
 import com.elidot.inkdesk.model.Vec3
 import com.elidot.inkdesk.spatial.ExplodedModelController
+import com.elidot.inkdesk.spatial.FileAnchorPersistenceStore
 import com.elidot.inkdesk.spatial.GltfSceneBinding
+import com.elidot.inkdesk.spatial.MarkdownReportExporter
 import com.elidot.inkdesk.spatial.PartRenderTransform
+import com.elidot.inkdesk.spatial.PersistedWorkspaceState
 import com.elidot.inkdesk.spatial.SpatialAudioEngine
 import com.elidot.inkdesk.spatial.SpatialPanelLayoutEngine
 import com.elidot.inkdesk.spatial.SpatialSessionStore
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,7 +47,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Shared cross-window ViewModel synchronizing Window A (Stage), Window B (Audio & Focus),
- * and Window C (Inspector & Notes) via unidirectional Kotlin StateFlow.
+ * and Window C (Inspector & Notes) via unidirectional Kotlin StateFlow, with file persistence
+ * for custom 3D callout anchors, studio lighting preset, and spatial audio master control.
  */
 class InkDeskViewModel(
     val layoutEngine: SpatialPanelLayoutEngine = SpatialPanelLayoutEngine(),
@@ -56,6 +61,8 @@ class InkDeskViewModel(
     private val store = SpatialSessionStore(audioEngine, explodedController)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var timerJob: Job? = null
+    private var persistenceStore: FileAnchorPersistenceStore? = null
+    private var boundStoragePath: String? = null
 
     private val _uiState = MutableStateFlow(store.state)
     val uiState: StateFlow<InkDeskSessionState> = _uiState.asStateFlow()
@@ -82,9 +89,48 @@ class InkDeskViewModel(
             _uiState.value = snapshot
             audioBridge.applySpatialStates(
                 anchors = snapshot.soundAnchors,
-                renderStates = evaluateAudio(snapshot)
+                renderStates = evaluateAudio(snapshot),
+                masterEnabled = snapshot.spatialAudioMasterEnabled
             )
         }
+    }
+
+    /**
+     * Binds local app storage directory once so custom 3D anchors, lighting preset,
+     * and spatial audio master toggle persist across container restarts.
+     */
+    fun bindStorageDirectory(filesDir: File) {
+        val target = File(filesDir, "inkdesk_workspace_state.json")
+        if (boundStoragePath == target.absolutePath) return
+        boundStoragePath = target.absolutePath
+        val fileStore = FileAnchorPersistenceStore(target)
+        persistenceStore = fileStore
+
+        val persisted = fileStore.load()
+        store.setSpatialAudioMasterEnabled(persisted.spatialAudioMasterEnabled)
+        val restoredAnchors = anchorEngine.createState(
+            activeArtifactId = uiState.value.activeArtifactId,
+            customAnchors = persisted.customAnchors,
+            lightingPreset = persisted.lightingPreset
+        )
+        _anchorState.value = anchorEngine.syncSelectedAnchorToPart(
+            restoredAnchors,
+            uiState.value.activeArtifactId,
+            uiState.value.selectedPartId
+        )
+    }
+
+    private fun persistWorkspacePreferences() {
+        val fileStore = persistenceStore ?: return
+        val currentAnchors = _anchorState.value
+        val customOnly = currentAnchors.anchorsByArtifact.values.flatten().filter { it.isCustom }
+        fileStore.save(
+            PersistedWorkspaceState(
+                customAnchors = customOnly,
+                lightingPreset = currentAnchors.lightingPreset,
+                spatialAudioMasterEnabled = uiState.value.spatialAudioMasterEnabled
+            )
+        )
     }
 
     fun activeArtifact(state: InkDeskSessionState = uiState.value): SpatialArtifact =
@@ -156,10 +202,15 @@ class InkDeskViewModel(
         _assemblyState.value = assemblyEngine.nudgePart(_assemblyState.value, activeId, deltaPos, deltaYawDeg)
     }
 
-    fun attemptSnapAssemblyPart(partId: String, candidatePos: Vec3? = null, candidateYawDeg: Float? = null): SnapAttemptResult {
+    fun attemptSnapAssemblyPart(
+        partId: String,
+        candidatePos: Vec3? = null,
+        candidateYawDeg: Float? = null
+    ): SnapAttemptResult {
         val result = assemblyEngine.attemptSnap(_assemblyState.value, partId, candidatePos, candidateYawDeg)
         _assemblyState.value = result.state
         if (result.snapped) {
+            audioBridge.playMortiseSnapCue(uiState.value.spatialAudioMasterEnabled)
             assemblyProgress(result.state).activePartId?.let { selectPart(it) }
         }
         return result
@@ -169,6 +220,7 @@ class InkDeskViewModel(
         val result = assemblyEngine.assistSnapActiveStep(_assemblyState.value)
         _assemblyState.value = result.state
         if (result.snapped) {
+            audioBridge.playMortiseSnapCue(uiState.value.spatialAudioMasterEnabled)
             assemblyProgress(result.state).activePartId?.let { selectPart(it) }
         }
         return result
@@ -226,6 +278,7 @@ class InkDeskViewModel(
         )
         if (res.ok) {
             _anchorState.value = res.state
+            persistWorkspacePreferences()
         }
         return res
     }
@@ -235,12 +288,14 @@ class InkDeskViewModel(
         if (res.ok) {
             _anchorState.value = res.state
             anchorEngine.selectedAnchor(res.state)?.partId?.let { store.selectPart(it) }
+            persistWorkspacePreferences()
         }
         return res
     }
 
     fun setStudioLightingPreset(preset: StudioLightingPreset) {
         _anchorState.value = anchorEngine.setLightingPreset(_anchorState.value, preset)
+        persistWorkspacePreferences()
     }
 
     fun toggleShowPinsIn3D() {
@@ -276,6 +331,7 @@ class InkDeskViewModel(
             partId
         )
     }
+
     fun setComparePart(partId: String?) = store.setComparePart(partId)
     fun setExplodeProgress(progress: Float) = store.setExplodeProgress(progress)
     fun setCrossSection(enabled: Boolean, cutY: Float = uiState.value.sectionCutY) =
@@ -285,16 +341,29 @@ class InkDeskViewModel(
     fun resetWorkspaceLayout() = store.resetWorkspaceLayout()
     fun setAmbientTheme(theme: AmbientLightingTheme) = store.setAmbientTheme(theme)
     fun setHeadYaw(yawDegrees: Float) = store.setHeadYaw(yawDegrees)
+    fun toggleSpatialAudioMaster() = setSpatialAudioMasterEnabled(!uiState.value.spatialAudioMasterEnabled)
+    fun setSpatialAudioMasterEnabled(enabled: Boolean) {
+        store.setSpatialAudioMasterEnabled(enabled)
+        persistWorkspacePreferences()
+    }
     fun toggleSoundAnchor(id: SoundAnchorId) = store.toggleSoundAnchor(id)
     fun setSoundAnchorGain(id: SoundAnchorId, gain: Float) = store.setSoundAnchorGain(id, gain)
     fun moveSoundAnchor(id: SoundAnchorId, pos: Vec3) = store.moveSoundAnchor(id, pos)
     fun addNote(content: String) = store.addNote(content)
     fun togglePinNote(noteId: String) = store.togglePinNote(noteId)
     fun deleteNote(noteId: String) = store.deleteNote(noteId)
+
     fun exportMarkdownReport(): String = store.exportMarkdownReport(
         lightingPreset = _anchorState.value.lightingPreset,
         calloutAnchors = calloutAnchors(_anchorState.value)
     )
+
+    fun exportMarkdownReportToFile(exportDir: File): File =
+        MarkdownReportExporter.exportToFile(
+            exportDir = exportDir,
+            artifactId = uiState.value.activeArtifactId,
+            markdown = exportMarkdownReport()
+        )
 
     fun toggleFocusTimer() {
         store.toggleFocusTimer()

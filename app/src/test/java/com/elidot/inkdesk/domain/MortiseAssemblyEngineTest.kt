@@ -35,14 +35,16 @@ class MortiseAssemblyEngineTest {
 
     @Test
     fun rejectsSnapWhenDistanceExceedsTolerance() {
+        assertEquals(0.18f, MortiseAssemblyEngine.DEFAULT_SNAP_DISTANCE_METERS, 1e-5f)
+        assertEquals(15f, MortiseAssemblyEngine.DEFAULT_SNAP_ANGLE_DEG, 1e-5f)
         val state = engine.createSession(ArtifactCatalog.findArtifact("dougong_bell"))
         val first = state.steps.first()
-        val farPos = Vec3(
-            first.targetPosition.x + MortiseAssemblyEngine.DEFAULT_SNAP_DISTANCE_METERS + 0.15f,
+        val justOutside = Vec3(
+            first.targetPosition.x + 0.19f,
             first.targetPosition.y,
             first.targetPosition.z
         )
-        val result = engine.attemptSnap(state, first.partId, farPos, 0f)
+        val result = engine.attemptSnap(state, first.partId, justOutside, 0f)
         assertFalse(result.snapped)
         assertEquals(SnapRejectReason.OUT_OF_DISTANCE, result.reason)
         assertFalse(result.withinDistance)

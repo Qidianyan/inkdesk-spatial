@@ -27,6 +27,7 @@ echo "[1/3] Compiling Kotlin domain model & spatial engines..."
   "$ROOT_DIR/app/src/main/java/com/elidot/inkdesk/spatial/ExplodedModelController.kt" \
   "$ROOT_DIR/app/src/main/java/com/elidot/inkdesk/spatial/SpatialAudioEngine.kt" \
   "$ROOT_DIR/app/src/main/java/com/elidot/inkdesk/spatial/SpatialSessionStore.kt" \
+  "$ROOT_DIR/app/src/main/java/com/elidot/inkdesk/spatial/AnchorPersistenceCodec.kt" \
   -d "$BUILD_DIR/main"
 
 echo "[2/3] Compiling JUnit 4 spatial test suite..."
@@ -40,6 +41,7 @@ echo "[2/3] Compiling JUnit 4 spatial test suite..."
   "$ROOT_DIR/app/src/test/java/com/elidot/inkdesk/spatial/ExplodedModelControllerTest.kt" \
   "$ROOT_DIR/app/src/test/java/com/elidot/inkdesk/spatial/SpatialAudioEngineTest.kt" \
   "$ROOT_DIR/app/src/test/java/com/elidot/inkdesk/spatial/SpatialSessionStoreTest.kt" \
+  "$ROOT_DIR/app/src/test/java/com/elidot/inkdesk/spatial/AnchorPersistenceAndAudioAssetTest.kt" \
   -d "$BUILD_DIR/test"
 
 echo "[3/3] Executing JUnit 4 tests on JDK 17..."
@@ -50,6 +52,7 @@ echo "[3/3] Executing JUnit 4 tests on JDK 17..."
   com.elidot.inkdesk.spatial.SpatialPanelLayoutEngineTest \
   com.elidot.inkdesk.spatial.ExplodedModelControllerTest \
   com.elidot.inkdesk.spatial.SpatialAudioEngineTest \
-  com.elidot.inkdesk.spatial.SpatialSessionStoreTest
+  com.elidot.inkdesk.spatial.SpatialSessionStoreTest \
+  com.elidot.inkdesk.spatial.AnchorPersistenceAndAudioAssetTest
 
 rm -rf "$BUILD_DIR"

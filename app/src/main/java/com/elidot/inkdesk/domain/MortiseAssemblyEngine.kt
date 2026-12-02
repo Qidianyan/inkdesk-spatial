@@ -567,8 +567,8 @@ class MortiseAssemblyEngine(
     }
 
     companion object {
-        const val DEFAULT_SNAP_DISTANCE_METERS: Float = 0.22f
-        const val DEFAULT_SNAP_ANGLE_DEG: Float = 16f
+        const val DEFAULT_SNAP_DISTANCE_METERS: Float = 0.18f
+        const val DEFAULT_SNAP_ANGLE_DEG: Float = 15f
         const val CUTAWAY_MIN_OFFSET: Float = -0.85f
         const val CUTAWAY_MAX_OFFSET: Float = 0.95f
         const val DEFAULT_CUTAWAY_OFFSET: Float = 0.22f

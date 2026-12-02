@@ -22,6 +22,10 @@
         android:theme="@style/Theme.InkDeskSpatial"
         tools:targetApi="35">
 
+        <meta-data
+            android:name="com.pico.spatial.SPATIAL_APP"
+            android:value="true" />
+
         <activity
             android:name=".app.LaunchActivity"
             android:exported="true"
