@@ -11,7 +11,7 @@ if [ ! -d "$KOTLIN_CLI_DIR" ]; then
   exit 1
 fi
 
-BUILD_DIR="$ROOT_DIR/.kotlin-domain-test-build"
+BUILD_DIR="${TMPDIR:-/tmp}/inkdesk-kotlin-domain-test-build-$$"
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR/main" "$BUILD_DIR/test"
 
