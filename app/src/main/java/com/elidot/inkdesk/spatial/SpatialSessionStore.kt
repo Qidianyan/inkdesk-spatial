@@ -77,7 +77,7 @@ class SpatialSessionStore(
         update {
             it.copy(
                 crossSectionEnabled = enabled,
-                sectionCutY = cutY.coerceIn(-0.8f, 0.8f)
+                sectionCutY = cutY.coerceIn(-0.85f, 0.95f)
             )
         }
     }

@@ -145,7 +145,10 @@ class InkDeskViewModel(
             headYawDegrees = state.headYawDegrees
         )
 
-    fun partTransforms(state: InkDeskSessionState = uiState.value): List<PartRenderTransform> =
+    fun partTransforms(
+        state: InkDeskSessionState = uiState.value,
+        cutawayAxis: CutawayAxis = _assemblyState.value.cutaway.axis
+    ): List<PartRenderTransform> =
         explodedController.computeTransforms(
             artifact = activeArtifact(state),
             explodeProgress = state.explodeProgress,
@@ -153,10 +156,14 @@ class InkDeskViewModel(
             yawDegrees = state.orbitYawDegrees,
             pitchDegrees = state.orbitPitchDegrees,
             crossSectionEnabled = state.crossSectionEnabled,
-            sectionCutY = state.sectionCutY
+            sectionCutY = state.sectionCutY,
+            cutawayAxis = cutawayAxis
         )
 
-    fun glbSceneBinding(state: InkDeskSessionState = uiState.value): GltfSceneBinding =
+    fun glbSceneBinding(
+        state: InkDeskSessionState = uiState.value,
+        cutawayAxis: CutawayAxis = _assemblyState.value.cutaway.axis
+    ): GltfSceneBinding =
         explodedController.resolveGlbSceneBinding(
             artifact = activeArtifact(state),
             explodeProgress = state.explodeProgress,
@@ -164,7 +171,8 @@ class InkDeskViewModel(
             yawDegrees = state.orbitYawDegrees,
             pitchDegrees = state.orbitPitchDegrees,
             crossSectionEnabled = state.crossSectionEnabled,
-            sectionCutY = state.sectionCutY
+            sectionCutY = state.sectionCutY,
+            cutawayAxis = cutawayAxis
         )
 
     fun evaluateAudio(state: InkDeskSessionState = uiState.value): List<SpatialAudioRenderState> =
@@ -247,10 +255,11 @@ class InkDeskViewModel(
 
     fun selectCalloutAnchor(anchorId: String): SelectAnchorResult {
         val res = anchorEngine.selectAnchor(_anchorState.value, anchorId)
-        if (res.found && res.anchor != null) {
-            if (res.anchor.artifactId != uiState.value.activeArtifactId) {
-                store.selectArtifact(res.anchor.artifactId)
-                val exhibit = ArtifactCatalog.findArtifact(res.anchor.artifactId)
+        val anchor = res.anchor
+        if (res.found && anchor != null) {
+            if (anchor.artifactId != uiState.value.activeArtifactId) {
+                store.selectArtifact(anchor.artifactId)
+                val exhibit = ArtifactCatalog.findArtifact(anchor.artifactId)
                 _assemblyState.value = assemblyEngine.createSession(
                     artifact = exhibit,
                     cutaway = CutawayPlaneState(enabled = false, axis = _assemblyState.value.cutaway.axis)

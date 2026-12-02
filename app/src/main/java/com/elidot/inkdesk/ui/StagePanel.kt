@@ -46,7 +46,9 @@ import com.pico.spatial.core.ecs.ModelComponent
 import com.pico.spatial.core.ecs.PointLightComponent
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.resource.MeshResource
+import com.pico.spatial.core.ecs.resource.PhysicsMaterialResource
 import com.pico.spatial.core.ecs.resource.PolygonFillMode
+import com.pico.spatial.core.ecs.resource.ShapeResource
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.math.EulerAngles
@@ -60,6 +62,9 @@ import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.TitleBar
 import com.pico.spatial.ui.design.ToggleableChip
 import com.pico.spatial.ui.foundation.content.SpatialView
+import com.pico.spatial.ui.foundation.gesture.TargetEntity
+import com.pico.spatial.ui.foundation.gesture.detectSpatialDragGesture
+import com.pico.spatial.ui.foundation.gesture.detectSpatialTapGesture
 import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
 
@@ -84,8 +89,8 @@ fun StagePanel(
     val palette = InkDeskThemeTokens.paletteFor(state.ambientTheme)
     val artifact = viewModel.activeArtifact(state)
     val selectedPart = viewModel.selectedPart(state)
-    val transforms = viewModel.partTransforms(state)
-    val glbBinding = viewModel.glbSceneBinding(state)
+    val transforms = viewModel.partTransforms(state, assemblyState.cutaway.axis)
+    val glbBinding = viewModel.glbSceneBinding(state, assemblyState.cutaway.axis)
     val calloutAnchors = viewModel.calloutAnchors(anchorState)
     val panelPoses = viewModel.panelPoses(state)
     val stagePose = panelPoses[PanelId.STAGE_CENTER]
@@ -101,6 +106,8 @@ fun StagePanel(
     val emberLightEntity = remember { Entity().apply { setName("inkdesk_ember_light") } }
 
     val pinSphereMesh = remember { MeshResource.createSphere(0.018f) }
+    val pinCollisionShape = remember { ShapeResource.createSphere(radius = 0.036f) }
+    val interactionPhysicsMaterial = remember { PhysicsMaterialResource() }
     val cutawayBoxMesh = remember { MeshResource.createBox(Vector3(0.92f, 0.008f, 0.92f), 0.004f) }
     val cinnabarPinMaterial = remember {
         UnlitMaterial.create().apply { setBaseColor(color4FromHex(0xFFD64527L)) }
@@ -124,6 +131,7 @@ fun StagePanel(
 
     val pinEntitiesMap = remember { mutableMapOf<String, Entity>() }
     val partEntitiesMap = remember { mutableMapOf<String, Entity>() }
+    val partCollisionShapes = remember { mutableMapOf<String, ShapeResource>() }
     var loadedModelEntity by remember { mutableStateOf<Entity?>(null) }
     var modelLoadError by remember { mutableStateOf<String?>(null) }
 
@@ -176,7 +184,21 @@ fun StagePanel(
                     ?: findChildEntityBySafeName(modelRoot, part.id)
                 if (found != null) {
                     if (!found.components.has(CollisionComponent::class.java)) {
-                        found.components.set(CollisionComponent())
+                        val partShape = partCollisionShapes.getOrPut("${artifact.id}:${part.id}") {
+                            ShapeResource.createBox(
+                                Vector3(
+                                    (part.dimensionsMm.x / 1000f).coerceIn(0.12f, 0.90f),
+                                    (part.dimensionsMm.y / 1000f).coerceIn(0.10f, 0.90f),
+                                    (part.dimensionsMm.z / 1000f).coerceIn(0.12f, 0.90f)
+                                )
+                            )
+                        }
+                        found.components.set(
+                            CollisionComponent(
+                                collisionShape = listOf(partShape),
+                                physicsMaterial = interactionPhysicsMaterial
+                            )
+                        )
                     }
                     found.components.set(InteractableComponent())
                     found.components.set(HoverEffectComponent())
@@ -195,6 +217,7 @@ fun StagePanel(
             pinEntitiesMap.values.forEach { runCatching { it.destroy() } }
             pinEntitiesMap.clear()
             partEntitiesMap.clear()
+            partCollisionShapes.clear()
             runCatching { stageRootEntity.destroy() }
             runCatching { pinSphereMesh.close() }
             runCatching { cutawayBoxMesh.close() }
@@ -294,7 +317,31 @@ fun StagePanel(
                 }
         ) {
             SpatialView(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectSpatialTapGesture(context, targetedToEntity = TargetEntity.any()) { tapValue ->
+                            val hit = tapValue.targetEntity ?: return@detectSpatialTapGesture
+                            val matchedPinId = pinEntitiesMap.entries
+                                .firstOrNull { (_, pinEntity) -> pinEntity == hit }
+                                ?.key
+                            if (matchedPinId != null) {
+                                viewModel.selectCalloutAnchor(matchedPinId)
+                                return@detectSpatialTapGesture
+                            }
+                            val matchedPartId = partEntitiesMap.entries
+                                .firstOrNull { (_, partEntity) -> containsEntity(partEntity, hit) }
+                                ?.key
+                            if (matchedPartId != null) {
+                                viewModel.selectPart(matchedPartId)
+                            }
+                        }
+                    }
+                    .pointerInput(Unit) {
+                        detectSpatialDragGesture(context, targetedToEntity = TargetEntity.hit(modelStageHolder)) { dragValue ->
+                            viewModel.orbitBy(dragValue.dragAmount.x * 0.28f, dragValue.dragAmount.y * 0.20f)
+                        }
+                    },
                 update = { _, _ ->
                     // 1. Apply PanelPose & orbit angles to volumetric model stage holder
                     val poseOffset = stagePose?.positionMeters ?: Vec3(0f, 0.04f, -1.45f)
@@ -362,14 +409,17 @@ fun StagePanel(
                             partEntity.components[TransformComponent::class.java]?.apply {
                                 setPosition(Vector3(livePart.position.x, livePart.position.y, livePart.position.z))
                                 setQuaternion(EulerAngles(0f, livePart.yawDeg, 0f).toQuat())
+                                val scale = if (part.id == selectedPart.id || part.id == assemblyProgress.activePartId) 1.04f else 1.0f
+                                setScale(Vector3(scale, scale, scale))
                             }
                         } else {
                             val xf = transformMap[part.id] ?: return@forEach
-                            partEntity.enabled = !xf.clippedBySection
+                            partEntity.enabled = !xf.clippedBySection &&
+                                (!cutaway.enabled || !viewModel.assemblyEngine.isPointClipped(xf.localPosition, cutaway))
                             partEntity.components[TransformComponent::class.java]?.apply {
-                                setPosition(Vector3(xf.position.x, xf.position.y, xf.position.z))
+                                setPosition(Vector3(xf.localPosition.x, xf.localPosition.y, xf.localPosition.z))
                                 setQuaternion(EulerAngles(0f, 0f, 0f).toQuat())
-                                val scale = xf.scaleFactor
+                                val scale = 1.0f + xf.highlightWeight * 0.06f
                                 setScale(Vector3(scale, scale, scale))
                             }
                         }
@@ -392,7 +442,12 @@ fun StagePanel(
                             Entity().apply {
                                 setName(sanitizeSdkEntityName("pin_${pin.id}"))
                                 components.set(ModelComponent(pinSphereMesh, mat))
-                                components.set(CollisionComponent())
+                                components.set(
+                                    CollisionComponent(
+                                        collisionShape = listOf(pinCollisionShape),
+                                        physicsMaterial = interactionPhysicsMaterial
+                                    )
+                                )
                                 components.set(InteractableComponent())
                                 components.set(HoverEffectComponent())
                             }.also { anchorPinsRoot.addChild(it) }
@@ -400,7 +455,7 @@ fun StagePanel(
                         val partPos = if (assemblyMode) {
                             assemblyState.parts[pin.partId]?.position
                         } else {
-                            transformMap[pin.partId]?.position
+                            transformMap[pin.partId]?.localPosition
                         } ?: Vec3.ZERO
                         val worldPinPos = partPos + pin.localOffset
                         val scale = if (pin.id == anchorState.selectedAnchorId) 1.45f else 1.0f
@@ -680,4 +735,17 @@ private fun findChildEntityBySafeName(root: Entity, targetName: String): Entity?
         }
     }
     return null
+}
+
+private fun containsEntity(root: Entity, target: Entity): Boolean {
+    val queue = ArrayDeque<Entity>()
+    queue.add(root)
+    while (queue.isNotEmpty()) {
+        val node = queue.removeFirst()
+        if (node == target) return true
+        runCatching { node.getChildren() }.getOrNull()?.forEach { child ->
+            queue.add(child)
+        }
+    }
+    return false
 }

@@ -40,7 +40,7 @@ class PicoSpatialAudioBridge {
 
     /**
      * Loads the 4 mono environmental anchor stems plus tactile Hinoki mortise snap cue
-     * from assets/audio/*.wav (with res/raw/<name>.wav storage extraction fallback) and
+     * from packaged WAV assets under assets/audio (with res/raw storage extraction fallback) and
      * registers each child Entity under [stageRoot].
      */
     fun loadAndRegisterDefaultAnchors(

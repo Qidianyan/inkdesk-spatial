@@ -1,5 +1,6 @@
 package com.elidot.inkdesk.spatial
 
+import com.elidot.inkdesk.domain.CutawayAxis
 import com.elidot.inkdesk.model.ArtifactPart
 import com.elidot.inkdesk.model.SpatialArtifact
 import com.elidot.inkdesk.model.Vec3
@@ -70,13 +71,18 @@ class ExplodedModelController {
         yawDegrees: Float,
         pitchDegrees: Float,
         crossSectionEnabled: Boolean,
-        sectionCutY: Float
+        sectionCutY: Float,
+        cutawayAxis: CutawayAxis = CutawayAxis.Y
     ): List<PartRenderTransform> {
         val (yaw, pitch) = clampOrbit(yawDegrees, pitchDegrees)
         return artifact.parts.map { part ->
             val localPos = computePartPosition(part, explodeProgress)
             val worldPos = rotateAroundOrigin(localPos, yaw, pitch)
-            val clipped = crossSectionEnabled && localPos.y > sectionCutY
+            val clipped = crossSectionEnabled && when (cutawayAxis) {
+                CutawayAxis.Y -> localPos.y > sectionCutY
+                CutawayAxis.X -> localPos.x > sectionCutY
+                CutawayAxis.Z -> localPos.z > sectionCutY
+            }
             val highlight = if (part.id == selectedPartId) 1.0f else 0.0f
             PartRenderTransform(
                 partId = part.id,
@@ -100,7 +106,8 @@ class ExplodedModelController {
         yawDegrees: Float,
         pitchDegrees: Float,
         crossSectionEnabled: Boolean,
-        sectionCutY: Float
+        sectionCutY: Float,
+        cutawayAxis: CutawayAxis = CutawayAxis.Y
     ): GltfSceneBinding {
         val transforms = computeTransforms(
             artifact = artifact,
@@ -109,7 +116,8 @@ class ExplodedModelController {
             yawDegrees = yawDegrees,
             pitchDegrees = pitchDegrees,
             crossSectionEnabled = crossSectionEnabled,
-            sectionCutY = sectionCutY
+            sectionCutY = sectionCutY,
+            cutawayAxis = cutawayAxis
         )
         return GltfSceneBinding(
             artifactId = artifact.id,

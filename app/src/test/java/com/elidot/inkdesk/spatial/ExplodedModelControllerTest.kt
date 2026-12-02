@@ -1,5 +1,6 @@
 package com.elidot.inkdesk.spatial
 
+import com.elidot.inkdesk.domain.CutawayAxis
 import com.elidot.inkdesk.model.ArtifactCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,6 +55,32 @@ class ExplodedModelControllerTest {
         assertTrue("Top Shuatou should be clipped above section plane", shuatou.clippedBySection)
         assertEquals(1.0f, ang.highlightWeight, 1e-5f)
         assertEquals(0.0f, ludou.highlightWeight, 1e-5f)
+
+        val xTransforms = controller.computeTransforms(
+            artifact = dougong,
+            explodeProgress = 0.8f,
+            selectedPartId = "jiaohudou",
+            yawDegrees = 24f,
+            pitchDegrees = 14f,
+            crossSectionEnabled = true,
+            sectionCutY = 0.10f,
+            cutawayAxis = CutawayAxis.X
+        )
+        assertTrue(xTransforms.first { it.partId == "jiaohudou" }.clippedBySection)
+        assertFalse(xTransforms.first { it.partId == "nidaogong" }.clippedBySection)
+
+        val zTransforms = controller.computeTransforms(
+            artifact = dougong,
+            explodeProgress = 0.8f,
+            selectedPartId = "huagong",
+            yawDegrees = 24f,
+            pitchDegrees = 14f,
+            crossSectionEnabled = true,
+            sectionCutY = 0.15f,
+            cutawayAxis = CutawayAxis.Z
+        )
+        assertTrue(zTransforms.first { it.partId == "huagong" }.clippedBySection)
+        assertFalse(zTransforms.first { it.partId == "ludou" }.clippedBySection)
     }
 
     @Test
